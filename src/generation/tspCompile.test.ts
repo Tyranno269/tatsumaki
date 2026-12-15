@@ -136,4 +136,18 @@ describe("generated TypeSpec compiles", () => {
     expect(await compileErrors(output)).toEqual([]);
     expect(output).toContain('label: string | null; // default: "on sale, now"');
   });
+
+  test("array columns, polymorphic references and serial primary keys", async () => {
+    const schema = `
+      create_table "products", id: :serial do |t|
+        t.string "tags", default: [], array: true
+        t.references "owner", polymorphic: true, null: false
+      end
+    `;
+    const output = generate(schema);
+
+    expect(await compileErrors(output)).toEqual([]);
+    expect(output).toContain("tags: string[] | null;");
+    expect(output).toContain("owner_type: string;");
+  });
 });

@@ -473,4 +473,50 @@ describe("parseSchema", () => {
       "Index",
     ]);
   });
+
+  test('keeps columns whose names contain "end"', () => {
+    const schema = `
+      create_table "accounts", force: :cascade do |t|
+        t.string "name", null: false
+        t.string "backend_url"
+        t.datetime "ended_at"
+        t.references "friend"
+        t.timestamps
+      end
+
+      create_table "legends", force: :cascade do |t|
+        t.string "title"
+      end
+    `;
+
+    const models = parseSchema(schema);
+    expect(models.map((m) => m.name)).toEqual(["Account", "Legend"]);
+    expect(models[0].fields.map((f) => f.name)).toEqual([
+      "id",
+      "name",
+      "backend_url",
+      "ended_at",
+      "friend_id",
+      "created_at",
+      "updated_at",
+    ]);
+    expect(models[1].fields.map((f) => f.name)).toEqual(["id", "title"]);
+  });
+
+  test("ignores constraints and indexes inside create_table", () => {
+    const schema = `
+      create_table "products", force: :cascade do |t|
+        t.string "email"
+        t.integer "price", null: false
+        t.index "lower((email)::text)", name: "index_products_on_lower_email", unique: true
+        t.index ["price"], name: "index_products_on_price"
+        t.check_constraint "price > 0", name: "price_positive"
+        t.unique_constraint ["email"], name: "unique_email"
+        t.exclusion_constraint "tsrange(starts_at, ends_at) WITH &&", using: :gist
+      end
+    `;
+
+    const models = parseSchema(schema);
+    expect(models[0].fields.map((f) => f.name)).toEqual(["id", "email", "price"]);
+  });
 });

@@ -54,14 +54,18 @@ const extractArrayEnum = (line: string, lines: string[], startIndex: number): st
   return arrayMatch ? parseArrayContent(arrayMatch[1]) : [];
 };
 
+// %i and %w literals, with any of the bracket pairs Ruby allows: %i[a b], %w(a b), %i{a b}, %w<a b>.
+const PERCENT_LITERAL = /%[iw](?:\[([^\]]*)\]|\(([^)]*)\)|\{([^}]*)\}|<([^>]*)>)/;
+
 /**
- * Extract enum values from %i format
+ * Extract enum values from %i and %w formats
  */
-const extractPercentIEnum = (line: string): string[] => {
-  const match = line.match(/%i\(([^)]+)\)/);
+const extractPercentEnum = (line: string): string[] => {
+  const match = PERCENT_LITERAL.exec(line);
   if (!match) return [];
 
-  return match[1]
+  const body = match[1] ?? match[2] ?? match[3] ?? match[4] ?? "";
+  return body
     .trim()
     .split(/\s+/)
     .filter((item) => item.length > 0);
@@ -73,7 +77,7 @@ const extractPercentIEnum = (line: string): string[] => {
 const extractKeywordEnum = (line: string): string[] => {
   const afterComma = line.split(",").slice(1).join(",").trim();
 
-  if (afterComma.includes("{") || afterComma.includes("[") || afterComma.includes("%i(")) {
+  if (afterComma.includes("{") || afterComma.includes("[") || PERCENT_LITERAL.test(afterComma)) {
     return [];
   }
 
@@ -84,14 +88,15 @@ const extractKeywordEnum = (line: string): string[] => {
  * Extract enum values based on format
  */
 const extractEnumValues = (line: string, lines: string[], startIndex: number): string[] => {
+  // Before the bracket checks, which would read %i[a b] as an array of one value "a b".
+  if (PERCENT_LITERAL.test(line)) {
+    return extractPercentEnum(line);
+  }
   if (line.includes("{")) {
     return extractHashEnum(line, lines, startIndex);
   }
   if (line.includes("[")) {
     return extractArrayEnum(line, lines, startIndex);
-  }
-  if (line.includes("%i(")) {
-    return extractPercentIEnum(line);
   }
   return extractKeywordEnum(line);
 };

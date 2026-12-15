@@ -54,6 +54,24 @@ end
     });
   });
 
+  test.each([
+    ["%i[draft published archived]"],
+    ["%i[ draft published archived ]"],
+    ["%w[draft published archived]"],
+    ["%w(draft published archived)"],
+    ["%i{draft published archived}"],
+  ])("parses %s format enum", (literal) => {
+    const content = `
+class Article < ApplicationRecord
+  enum :status, ${literal}, default: :draft
+end
+    `;
+
+    expect(parseRailsEnums(content, "Article")).toEqual([
+      { fieldName: "status", values: ["draft", "published", "archived"], modelName: "Article" },
+    ]);
+  });
+
   test("parses keyword argument format enum", () => {
     const content = `
 class Company < ApplicationRecord

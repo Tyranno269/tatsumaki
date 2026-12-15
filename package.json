@@ -18,6 +18,7 @@
   "engines": {
     "node": ">=18.0.0"
   },
+  "packageManager": "pnpm@12.9.0",
   "keywords": [
     "rails",
     "typespec",

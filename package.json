@@ -70,7 +70,7 @@
     "tsdown": "^0.23.9",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",
-    "typescript-transform-paths": "^3.5.5",
+    "typescript-transform-paths": "^4.0.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {

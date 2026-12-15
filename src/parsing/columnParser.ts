@@ -1,5 +1,6 @@
 import { mapRailsType } from "../mapping/railsTypeMapper.js";
 import { buildColumnComment, buildReferenceComment } from "../processing/columnOptionProcessor.js";
+import { parseRubyOptions, readRubyDefault, readRubyString } from "./rubyOptions.js";
 
 export interface Field {
   name: string;
@@ -67,10 +68,11 @@ function parseTimestamps(line: string): Field[] {
 }
 
 function parseReference(name: string, rest: string): Field {
-  const nullable = /null:\s*false/.test(rest) ? false : true;
+  const options = parseRubyOptions(rest);
+  const nullable = options.get("null") !== "false";
   const refType = /type:\s*:(\w+)/.exec(rest)?.[1];
   const fieldType = refType ? mapRailsType(refType) : mapRailsType("references");
-  const baseComment = /comment:\s*"([^"]*)"/.exec(rest)?.[1];
+  const baseComment = readRubyString(options.get("comment"));
   const toTableMatch = /foreign_key:\s*{[^}]*to_table:\s*:(\w+)/.exec(rest);
   const refTable = toTableMatch?.[1] || name;
 
@@ -86,25 +88,14 @@ function parseReference(name: string, rest: string): Field {
 }
 
 function parseColumn(type: string, name: string, rest: string): Field {
-  const nullable = /null:\s*false/.test(rest) ? false : true;
-  const baseComment = /comment:\s*"([^"]*)"/.exec(rest)?.[1];
+  const options = parseRubyOptions(rest);
+  const nullable = options.get("null") !== "false";
+  const baseComment = readRubyString(options.get("comment"));
+  const defaultValue = readRubyDefault(options.get("default"));
 
-  let defaultValue: string | number | boolean | undefined;
-  const defaultMatch = /default:\s*([^,\s]+)/.exec(rest);
-  if (defaultMatch) {
-    const defaultStr = defaultMatch[1].trim();
-    if (defaultStr.startsWith('"') && defaultStr.endsWith('"')) {
-      defaultValue = defaultStr.slice(1, -1);
-    } else if (defaultStr === "true" || defaultStr === "false") {
-      defaultValue = defaultStr === "true";
-    } else if (/^\d+(\.\d+)?$/.test(defaultStr)) {
-      defaultValue = parseFloat(defaultStr);
-    }
-  }
-
-  const precision = /precision:\s*(\d+)/.exec(rest)?.[1];
-  const scale = /scale:\s*(\d+)/.exec(rest)?.[1];
-  const limit = /limit:\s*(\d+)/.exec(rest)?.[1];
+  const precision = /^\d+$/.exec(options.get("precision") ?? "")?.[0];
+  const scale = /^\d+$/.exec(options.get("scale") ?? "")?.[0];
+  const limit = /^\d+$/.exec(options.get("limit") ?? "")?.[0];
 
   const commentData = buildColumnComment(baseComment, defaultValue, precision, scale, limit);
 

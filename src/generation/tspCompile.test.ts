@@ -123,4 +123,17 @@ describe("generated TypeSpec compiles", () => {
     expect(output).toContain("status: MovieEnums.Status | null;");
     expect(output).not.toContain("price > 0");
   });
+
+  test("comments with quotes and */, and string defaults with spaces", async () => {
+    const schema = String.raw`
+      create_table "products", comment: "Items \"for sale\" */ here" do |t|
+        t.string "title", comment: "Shown as \"title\" */ in lists"
+        t.string "label", default: "on sale, now"
+      end
+    `;
+    const output = generate(schema);
+
+    expect(await compileErrors(output)).toEqual([]);
+    expect(output).toContain('label: string | null; // default: "on sale, now"');
+  });
 });

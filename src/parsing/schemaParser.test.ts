@@ -544,4 +544,39 @@ describe("parseSchema", () => {
     expect(field("ratio")?.default).toBe(0.5);
     expect(field("visible")?.default).toBe(false);
   });
+
+  test("array columns, polymorphic references and serial primary keys", () => {
+    const schema = `
+      create_table "products", id: :serial, force: :cascade do |t|
+        t.string "tags", default: [], array: true
+        t.integer "scores", array: true, null: false
+        t.references "owner", polymorphic: true, null: false
+        t.references "imageable", polymorphic: true
+      end
+
+      create_table "events", id: :bigserial, force: :cascade do |t|
+        t.string "name"
+      end
+    `;
+
+    const [product, event] = parseSchema(schema);
+    const field = (name: string) => product.fields.find((f) => f.name === name);
+
+    expect(field("id")?.type).toBe("int32");
+    expect(field("tags")).toMatchObject({ type: "string[]", nullable: true });
+    expect(field("scores")).toMatchObject({ type: "int32[]", nullable: false });
+    expect(field("owner_id")).toMatchObject({ type: "int64", nullable: false });
+    expect(field("owner_type")).toMatchObject({ type: "string", nullable: false });
+    expect(field("imageable_type")).toMatchObject({ type: "string", nullable: true });
+    expect(product.fields.map((f) => f.name)).toEqual([
+      "id",
+      "tags",
+      "scores",
+      "owner_id",
+      "owner_type",
+      "imageable_id",
+      "imageable_type",
+    ]);
+    expect(event.fields.find((f) => f.name === "id")?.type).toBe("int64");
+  });
 });

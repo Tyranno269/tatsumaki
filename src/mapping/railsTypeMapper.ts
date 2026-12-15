@@ -18,6 +18,8 @@ const typeMap: Record<string, string> = {
   inet: "string",
   cidr: "string",
   macaddr: "string",
+  serial: "int32",
+  bigserial: "int64",
   references: "int64",
   belongs_to: "int64",
 };

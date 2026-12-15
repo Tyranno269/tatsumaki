@@ -38,7 +38,7 @@ export function parseColumns(tableBody: string): Field[] {
     if (NON_COLUMN_METHODS.has(type)) continue;
 
     if (type === "references" || type === "belongs_to") {
-      fields.push(parseReference(name, rest));
+      fields.push(...parseReference(name, rest));
     } else {
       fields.push(parseColumn(type, name, rest));
     }
@@ -67,7 +67,7 @@ function parseTimestamps(line: string): Field[] {
   ];
 }
 
-function parseReference(name: string, rest: string): Field {
+function parseReference(name: string, rest: string): Field[] {
   const options = parseRubyOptions(rest);
   const nullable = options.get("null") !== "false";
   const refType = /type:\s*:(\w+)/.exec(rest)?.[1];
@@ -78,13 +78,19 @@ function parseReference(name: string, rest: string): Field {
 
   const commentData = buildReferenceComment(baseComment, refTable);
 
-  return {
+  const idField: Field = {
     name: `${name}_id`,
     type: fieldType,
     nullable,
     description: commentData.description,
     metadata: commentData.metadata,
   };
+
+  // A polymorphic reference also stores the class name of the record it points to.
+  if (options.get("polymorphic") === "true") {
+    return [idField, { name: `${name}_type`, type: "string", nullable }];
+  }
+  return [idField];
 }
 
 function parseColumn(type: string, name: string, rest: string): Field {
@@ -99,9 +105,10 @@ function parseColumn(type: string, name: string, rest: string): Field {
 
   const commentData = buildColumnComment(baseComment, defaultValue, precision, scale, limit);
 
+  const baseType = mapRailsType(type);
   const field: Field = {
     name,
-    type: mapRailsType(type),
+    type: options.get("array") === "true" ? `${baseType}[]` : baseType,
     nullable,
     description: commentData.description,
     metadata: commentData.metadata,

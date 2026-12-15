@@ -16,7 +16,8 @@ export type { Field };
 
 export function parseSchema(content: string): TableModel[] {
   const models: TableModel[] = [];
-  const tableRegex = /create_table\s+"([^"]+)"([\s\S]*?)do\s*\|t\|([\s\S]*?)end/gm;
+  // The block ends at a line holding only `end`, not at the first "end" inside a column name.
+  const tableRegex = /create_table\s+"([^"]+)"([\s\S]*?)do\s*\|t\|([\s\S]*?)^\s*end\s*$/gm;
 
   let match;
   while ((match = tableRegex.exec(content)) !== null) {

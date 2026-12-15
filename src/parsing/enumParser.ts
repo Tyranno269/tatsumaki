@@ -109,8 +109,9 @@ export const parseRailsEnums = (modelContent: string, modelName: string): EnumDe
   const enums: EnumDefinition[] = [];
 
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    const enumMatch = line.match(/enum\s+:(\w+),\s*/);
+    // The keyword syntax used before Rails 7 (`enum status: {...}`) is read as `enum :status, {...}`.
+    const line = lines[i].trim().replace(/^enum\s*\(?\s*(\w+):\s+/, "enum :$1, ");
+    const enumMatch = line.match(/^enum[\s(]+:(\w+),\s*/);
 
     if (enumMatch) {
       const fieldName = enumMatch[1];

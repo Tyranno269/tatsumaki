@@ -15,6 +15,7 @@ type GenerateOptions = {
   force?: boolean;
   append?: boolean;
   out?: string;
+  schema?: string;
 };
 
 export async function generateRailsTsp({
@@ -22,6 +23,7 @@ export async function generateRailsTsp({
   force = false,
   append = false,
   out = "rails.tsp",
+  schema,
 }: GenerateOptions) {
   const targetPath = resolvePath(cwd, out);
 
@@ -32,10 +34,12 @@ export async function generateRailsTsp({
     throw new Error("Output file already exists. Use --force to overwrite or --append to append.");
   }
 
-  // Find schema.rb
-  const schemaPath = await findSchemaRb(cwd);
+  const schemaPath = schema ? resolvePath(cwd, schema) : await findSchemaRb(cwd);
   if (!schemaPath) {
-    throw new Error("rails schema.rb not found");
+    throw new Error("rails schema.rb not found. Pass its path with --schema.");
+  }
+  if (!(await fileExists(schemaPath))) {
+    throw new Error(`schema.rb not found at: ${schemaPath}`);
   }
 
   const schemaContent = await readFile(schemaPath);
@@ -45,7 +49,8 @@ export async function generateRailsTsp({
   const tableNames = models.map((model) => model.tableName);
 
   // Parse Rails model files for enum definitions (only for relevant tables)
-  const projectRoot = schemaPath.replace(/\/db\/schema\.rb$/, "");
+  // The Rails root is the directory that contains db/.
+  const projectRoot = path.dirname(path.dirname(schemaPath));
   const enums = await parseRelevantRailsEnums(projectRoot, tableNames);
 
   // Sort models alphabetically for stable output
@@ -100,11 +105,11 @@ function generateAppendContent(models: TableModel[], enums: EnumDefinition[]): s
 }
 
 async function findSchemaRb(cwd: string): Promise<string | null> {
-  // Priority paths
-  const priorityPaths = ["../backend/db/schema.rb", "../api/db/schema.rb"];
+  // The current directory first, then the usual places next to it.
+  const priorityPaths = ["db/schema.rb", "../backend/db/schema.rb", "../api/db/schema.rb"];
 
-  for (const path of priorityPaths) {
-    const fullPath = resolvePath(cwd, path);
+  for (const candidate of priorityPaths) {
+    const fullPath = resolvePath(cwd, candidate);
     if (await fileExists(fullPath)) {
       return fullPath;
     }
@@ -114,12 +119,20 @@ async function findSchemaRb(cwd: string): Promise<string | null> {
   const patterns = ["../**/db/schema.rb", "../../**/db/schema.rb"];
 
   for (const pattern of patterns) {
-    const matches = await fg(pattern, {
-      cwd,
-      ignore: ["**/node_modules/**", "**/.git/**", "**/dist/**", "**/build/**"],
-      absolute: true,
-    });
+    const matches = (
+      await fg(pattern, {
+        cwd,
+        ignore: ["**/node_modules/**", "**/.git/**", "**/dist/**", "**/build/**"],
+        absolute: true,
+      })
+    ).sort();
 
+    if (matches.length > 1) {
+      console.warn?.(
+        `Found ${matches.length} schema.rb files:\n${matches.map((m) => `  ${m}`).join("\n")}\n` +
+          `Using ${matches[0]}. Pass --schema to choose another.`,
+      );
+    }
     if (matches.length > 0) {
       return matches[0];
     }

@@ -1,12 +1,13 @@
 import fg from "fast-glob";
 import { promises as fs } from "fs";
+import * as path from "path";
 
 import { parseRelevantRailsEnums } from "../discovery/modelFinder.js";
 import { formatModelDefinitions } from "../generation/modelFormatter.js";
 import { defaultRailsTspTemplate } from "../generation/tspTemplates.js";
 import type { EnumDefinition } from "../parsing/enumParser.js";
 import { parseSchema, type TableModel } from "../parsing/schemaParser.js";
-import { ensureDir, fileExists, writeFileSafe, readFile } from "../utils/fs.js";
+import { ensureDir, fileExists, readFile } from "../utils/fs.js";
 import { resolvePath } from "../utils/path.js";
 
 type GenerateOptions = {
@@ -23,8 +24,6 @@ export async function generateRailsTsp({
   out = "rails.tsp",
 }: GenerateOptions) {
   const targetPath = resolvePath(cwd, out);
-
-  await ensureDir(cwd);
 
   const exists = await fileExists(targetPath);
 
@@ -56,13 +55,11 @@ export async function generateRailsTsp({
     await appendToFile(targetPath, models, enums);
   } else {
     const content = defaultRailsTspTemplate(models, enums);
-    if (force || !exists) {
-      await fs.writeFile(targetPath, content, "utf-8");
-      console.log?.(`${force && exists ? "Overwritten" : "Created"} rails.tsp at: ${targetPath}`);
-    } else {
-      await writeFileSafe(targetPath, content);
-      console.log?.(`Created rails.tsp at: ${targetPath}`);
-    }
+    await ensureDir(path.dirname(targetPath));
+    await fs.writeFile(targetPath, content, "utf-8");
+    console.log?.(
+      `${exists ? "Overwritten" : "Created"} ${path.basename(targetPath)} at: ${targetPath}`,
+    );
   }
 }
 

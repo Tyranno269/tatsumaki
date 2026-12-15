@@ -1,6 +1,7 @@
 import { getEnumType } from "./enumGenerator.js";
 import type { EnumDefinition } from "../parsing/enumParser.js";
 import type { TableModel } from "../parsing/schemaParser.js";
+import { toTspIdentifier } from "../utils/typespecIdentifier.js";
 
 export function formatModelDefinition(model: TableModel, enums: EnumDefinition[] = []): string {
   const tableComment = model.comment ? `  /** ${model.comment} */\n` : "";
@@ -14,7 +15,7 @@ export function formatModelDefinition(model: TableModel, enums: EnumDefinition[]
       const fieldType = field.nullable ? `${baseType} | null` : baseType;
 
       const metadataComment = field.metadata ? ` // ${field.metadata}` : "";
-      const fieldLine = `    ${field.name}: ${fieldType};${metadataComment}`;
+      const fieldLine = `    ${toTspIdentifier(field.name)}: ${fieldType};${metadataComment}`;
       return fieldDescription + fieldLine;
     })
     .join("\n");

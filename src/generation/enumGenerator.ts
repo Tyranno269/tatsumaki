@@ -1,5 +1,6 @@
 import type { EnumDefinition } from "../parsing/enumParser.js";
 import { toPascalCase } from "../utils/enumUtils.js";
+import { toTspIdentifier } from "../utils/typespecIdentifier.js";
 
 /**
  * Group enums by model name
@@ -22,7 +23,10 @@ const groupEnumsByModel = (enums: EnumDefinition[]): Record<string, EnumDefiniti
  */
 const generateEnum = (enumDef: EnumDefinition): string => {
   const enumName = toPascalCase(enumDef.fieldName);
-  const values = enumDef.values.map((value) => `      ${value},`).join("\n");
+  // A quoted key such as "in-depth" is already a valid member name.
+  const values = enumDef.values
+    .map((value) => `      ${value.startsWith('"') ? value : toTspIdentifier(value)},`)
+    .join("\n");
 
   return `    enum ${enumName} {
 ${values}

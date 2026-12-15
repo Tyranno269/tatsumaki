@@ -68,12 +68,9 @@
     "eslint-plugin-prettier": "^5.5.4",
     "lefthook": "^2.0.0",
     "prettier": "^3.6.2",
-    "ts-node": "^10.9.2",
-    "ts-patch": "^3.3.0",
     "tsdown": "^0.23.9",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",
-    "typescript-transform-paths": "^4.0.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {

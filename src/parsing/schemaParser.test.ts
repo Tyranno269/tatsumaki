@@ -473,4 +473,21 @@ describe("parseSchema", () => {
       "Index",
     ]);
   });
+
+  test("ignores constraints and indexes inside create_table", () => {
+    const schema = `
+      create_table "products", force: :cascade do |t|
+        t.string "email"
+        t.integer "price", null: false
+        t.index "lower((email)::text)", name: "index_products_on_lower_email", unique: true
+        t.index ["price"], name: "index_products_on_price"
+        t.check_constraint "price > 0", name: "price_positive"
+        t.unique_constraint ["email"], name: "unique_email"
+        t.exclusion_constraint "tsrange(starts_at, ends_at) WITH &&", using: :gist
+      end
+    `;
+
+    const models = parseSchema(schema);
+    expect(models[0].fields.map((f) => f.name)).toEqual(["id", "email", "price"]);
+  });
 });

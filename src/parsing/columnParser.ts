@@ -10,6 +10,14 @@ export interface Field {
   default?: string | number | boolean;
 }
 
+// Statements in a create_table block that define indexes or constraints, not columns.
+const NON_COLUMN_METHODS = new Set([
+  "index",
+  "check_constraint",
+  "unique_constraint",
+  "exclusion_constraint",
+]);
+
 export function parseColumns(tableBody: string): Field[] {
   const fields: Field[] = [];
   const lines = tableBody.split("\n");
@@ -26,6 +34,7 @@ export function parseColumns(tableBody: string): Field[] {
     if (!fieldMatch) continue;
 
     const [, type, name, rest] = fieldMatch;
+    if (NON_COLUMN_METHODS.has(type)) continue;
 
     if (type === "references" || type === "belongs_to") {
       fields.push(parseReference(name, rest));

@@ -71,7 +71,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",
     "typescript-transform-paths": "^3.5.5",
-    "vitest": "^4.0.7"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "fast-glob": "^3.3.3",

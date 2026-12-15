@@ -20,7 +20,7 @@ npx tatsumaki
 
 This will:
 
-1. Search for `db/schema.rb` in your project (supports monorepos)
+1. Find `db/schema.rb` in your project (supports monorepos, or pass `--schema`)
 2. Parse Rails table definitions
 3. Generate `rails.tsp` with TypeSpec models
 
@@ -36,9 +36,18 @@ npx tatsumaki --append
 # Custom output path
 npx tatsumaki --out api-models.tsp
 
+# Use a specific schema.rb instead of searching for one
+npx tatsumaki --schema ../backend/db/schema.rb
+
 # Combine options
 npx tatsumaki --out types/rails.tsp --force
+
+# Show help or the version
+npx tatsumaki --help
+npx tatsumaki --version
 ```
+
+Without `--schema`, Tatsumaki looks for `db/schema.rb` in the current directory, then in `../backend` and `../api`, and then searches the parent directories. If the search finds more than one, it uses the first in alphabetical order and lists the others.
 
 ## Project Structure
 

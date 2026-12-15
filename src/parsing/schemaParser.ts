@@ -1,4 +1,5 @@
 import { parseColumns } from "./columnParser.js";
+import { parseRubyOptions, readRubyString } from "./rubyOptions.js";
 import type { Field } from "./columnParser.js";
 import { mapRailsType } from "../mapping/railsTypeMapper.js";
 import { singularize } from "../utils/railsInflector.js";
@@ -22,7 +23,7 @@ export function parseSchema(content: string): TableModel[] {
   let match;
   while ((match = tableRegex.exec(content)) !== null) {
     const [, tableName, attrs, tableBody] = match;
-    const comment = /comment:\s*"([^"]*)"/.exec(attrs)?.[1];
+    const comment = readRubyString(parseRubyOptions(attrs).get("comment"));
     const modelName = toPascal(singularize(tableName));
 
     const fields = parseColumns(tableBody);

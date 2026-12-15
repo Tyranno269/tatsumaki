@@ -27,4 +27,16 @@ describe("TypeSpec identifiers", () => {
     expect(output).toContain("      `private`,");
     expect(output).toContain("      unlisted,");
   });
+
+  test("keeps */ in a comment from closing the doc comment", () => {
+    const output = formatModelDefinition({
+      name: "Product",
+      tableName: "products",
+      comment: "ends */ early",
+      fields: [{ name: "title", type: "string", nullable: false, description: "a */ b" }],
+    });
+
+    expect(output).not.toContain("ends */ early */");
+    expect(output).not.toContain("a */ b */");
+  });
 });

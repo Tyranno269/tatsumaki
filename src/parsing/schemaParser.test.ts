@@ -519,4 +519,29 @@ describe("parseSchema", () => {
     const models = parseSchema(schema);
     expect(models[0].fields.map((f) => f.name)).toEqual(["id", "email", "price"]);
   });
+
+  test("reads comments and defaults written as Ruby string literals", () => {
+    const schema = String.raw`
+      create_table "products", comment: "Items \"for sale\"" do |t|
+        t.string "title", null: false, comment: "Shown as \"title\" in lists"
+        t.string "label", default: "on sale", comment: "a, b and c"
+        t.string "path", default: "C:\\temp"
+        t.integer "stock", default: -1
+        t.float "ratio", default: 0.5
+        t.boolean "visible", default: false
+      end
+    `;
+
+    const [model] = parseSchema(schema);
+    const field = (name: string) => model.fields.find((f) => f.name === name);
+
+    expect(model.comment).toBe('Items "for sale"');
+    expect(field("title")?.description).toBe('Shown as "title" in lists');
+    expect(field("label")?.default).toBe("on sale");
+    expect(field("label")?.description).toBe("a, b and c");
+    expect(field("path")?.default).toBe("C:\\temp");
+    expect(field("stock")?.default).toBe(-1);
+    expect(field("ratio")?.default).toBe(0.5);
+    expect(field("visible")?.default).toBe(false);
+  });
 });

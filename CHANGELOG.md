@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.3.0] - 2026-12-16
+
+### Changed output
+
+Regenerating with this version can change an existing `rails.tsp`:
+
+- **Model names follow Rails**: table names are singularized with the same rules and priority as ActiveSupport, so some model names change, e.g. `movies` → `Movie` (was `Movy`), `wolves` → `Wolf` (was `Wolfe`), `shoes` → `Shoe` (was `Sho`), `databases` → `Database` (was `Databasis`). Enums of those models are now attached ([#40](https://github.com/Tyranno269/tatsumaki/issues/40)).
+- **Keyword names are escaped**: column names and enum values that are TypeSpec keywords are written with backticks, e.g. `` `model`: string; `` ([#36](https://github.com/Tyranno269/tatsumaki/issues/36)).
+- **Unknown CLI options are errors**: a typo such as `--frce`, or a positional argument, now exits with an error instead of being ignored ([#52](https://github.com/Tyranno269/tatsumaki/issues/52)).
+
+### Added
+
+- **`--schema <path>`**: use a specific `schema.rb` instead of searching for one ([#52](https://github.com/Tyranno269/tatsumaki/issues/52)).
+- **`--help` and `--version`** ([#52](https://github.com/Tyranno269/tatsumaki/issues/52)).
+- **Schema search**: `db/schema.rb` in the current directory is checked first, and a warning lists the files when the search finds more than one ([#52](https://github.com/Tyranno269/tatsumaki/issues/52)).
+- **Array columns**: `array: true` gives `type[]` ([#54](https://github.com/Tyranno269/tatsumaki/issues/54)).
+- **Polymorphic references**: `polymorphic: true` also gives `<name>_type: string` ([#54](https://github.com/Tyranno269/tatsumaki/issues/54)).
+- **Enum syntax**: `%i[...]`, `%w[...]` and other `%i`/`%w` delimiters ([#34](https://github.com/Tyranno269/tatsumaki/issues/34)), and the keyword syntax `enum status: {...}` used before Rails 7 ([#50](https://github.com/Tyranno269/tatsumaki/issues/50)).
+
+### Fixed
+
+- **Columns after a name containing "end"** (`backend_url`, `ended_at`, `friend_id`, ...) were dropped with the rest of the table ([#32](https://github.com/Tyranno269/tatsumaki/issues/32)).
+- **Constraints and expression indexes** (`t.check_constraint`, `t.unique_constraint`, `t.exclusion_constraint`, `t.index "lower(...)"`) were read as columns and broke compilation ([#38](https://github.com/Tyranno269/tatsumaki/issues/38)).
+- **Comments and defaults** with escaped quotes, spaces, commas or negative numbers were cut or dropped, and `*/` in a comment ended the doc comment ([#48](https://github.com/Tyranno269/tatsumaki/issues/48)).
+- **Serial primary keys** (`id: :serial`, `id: :bigserial`) became `string` ([#54](https://github.com/Tyranno269/tatsumaki/issues/54)).
+- **`--out` into a missing directory** failed with `ENOENT`, and the message always named `rails.tsp` ([#44](https://github.com/Tyranno269/tatsumaki/issues/44)).
+
+### Technical
+
+- **CI and Dependabot**: GitHub Actions runs test on Node.js 22, 24 and 26, and format check, lint, typecheck and build; Dependabot updates npm packages and actions weekly ([#20](https://github.com/Tyranno269/tatsumaki/issues/20)).
+- **pnpm only**: `package-lock.json` removed, pnpm pinned with `packageManager` ([#20](https://github.com/Tyranno269/tatsumaki/issues/20)).
+- **Compile tests**: generated TypeSpec is compiled with `@typespec/compiler` in the test suite ([#30](https://github.com/Tyranno269/tatsumaki/issues/30), [#42](https://github.com/Tyranno269/tatsumaki/issues/42)).
+- **Removed unused tools**: `ts-patch`, `typescript-transform-paths`, `ts-node` and `test-runner.mjs` ([#46](https://github.com/Tyranno269/tatsumaki/issues/46)).
+- **Dependencies**: TypeScript 6, vitest 5, @types/node 26, eslint-plugin-n 18 and other development dependencies updated. Runtime dependencies are unchanged.
+
 ## [1.2.2] - 2025-11-17
 
 ### Changed

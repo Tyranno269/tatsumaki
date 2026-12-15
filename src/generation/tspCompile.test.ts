@@ -83,4 +83,44 @@ describe("generated TypeSpec compiles", () => {
     `;
     expect(await compileErrors(generate(schema, { Company: company }))).toEqual([]);
   });
+
+  // Inputs that used to generate invalid or incomplete TypeSpec (#32, #34, #36, #38, #40).
+  test("schema with columns, enums and constraints that used to break the output", async () => {
+    const schema = `
+      create_table "accounts", force: :cascade do |t|
+        t.string "name", null: false
+        t.string "backend_url"
+        t.datetime "ended_at"
+        t.timestamps
+      end
+
+      create_table "products", force: :cascade do |t|
+        t.string "title", null: false
+        t.integer "price", null: false
+        t.string "model"
+        t.string "alias"
+        t.check_constraint "price > 0", name: "price_positive"
+        t.index "lower((title)::text)", name: "index_products_on_lower_title"
+      end
+
+      create_table "movies", force: :cascade do |t|
+        t.string "status"
+        t.integer "visibility"
+      end
+    `;
+    const movie = `
+      class Movie < ApplicationRecord
+        enum :status, %i[draft published archived]
+        enum :visibility, { public: 0, private: 1 }
+      end
+    `;
+    const output = generate(schema, { Movie: movie });
+
+    expect(await compileErrors(output)).toEqual([]);
+    expect(output).toContain("backend_url: string | null;");
+    expect(output).toContain("created_at: utcDateTime | null;");
+    expect(output).toContain("model Movie {");
+    expect(output).toContain("status: MovieEnums.Status | null;");
+    expect(output).not.toContain("price > 0");
+  });
 });

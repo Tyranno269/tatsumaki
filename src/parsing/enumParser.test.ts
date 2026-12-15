@@ -132,6 +132,34 @@ end
       modelName: "Company",
     });
   });
+
+  test.each([
+    ["enum status: { active: 0, archived: 1 }"],
+    ["enum status: [:active, :archived]"],
+    ["enum status: %i[active archived], _prefix: true"],
+    ["enum(status: { active: 0, archived: 1 })"],
+  ])("parses the keyword syntax used before Rails 7: %s", (line) => {
+    const content = `
+class Company < ApplicationRecord
+  ${line}
+end
+    `;
+
+    expect(parseRailsEnums(content, "Company")).toEqual([
+      { fieldName: "status", values: ["active", "archived"], modelName: "Company" },
+    ]);
+  });
+
+  test("does not read a method named like enum as an enum", () => {
+    const content = `
+class Company < ApplicationRecord
+  def enum_values; end
+  scope :enumerated, -> { where(enumerated: true) }
+end
+    `;
+
+    expect(parseRailsEnums(content, "Company")).toEqual([]);
+  });
 });
 
 describe("getModelNameFromPath", () => {
